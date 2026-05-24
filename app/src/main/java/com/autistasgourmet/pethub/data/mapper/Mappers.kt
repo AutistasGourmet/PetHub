@@ -1,12 +1,9 @@
 package com.autistasgourmet.pethub.data.mapper
 
-import com.autistasgourmet.pethub.data.remote.dto.AdopterProfileDto
-import com.autistasgourmet.pethub.data.remote.dto.PetDto
-import com.autistasgourmet.pethub.data.remote.dto.UserDto
-import com.autistasgourmet.pethub.domain.model.AdopterProfile
-import com.autistasgourmet.pethub.domain.model.Pet
-import com.autistasgourmet.pethub.domain.model.PetTrait
-import com.autistasgourmet.pethub.domain.model.User
+import com.autistasgourmet.pethub.data.remote.dto.*
+import com.autistasgourmet.pethub.domain.model.*
+import com.autistasgourmet.pethub.data.remote.dto.StreetAnimalReportDto
+import com.autistasgourmet.pethub.domain.model.StreetAnimalReport
 
 // User ------------------------------------------------------------------
 
@@ -115,3 +112,74 @@ fun AdopterProfile.toDto(): AdopterProfileDto = AdopterProfileDto(
     cleanWater = cleanWater,
     kibbleFeeding = kibbleFeeding
 )
+
+
+// Match ------------------------------------------------------------------
+
+fun MatchDto.toDomain(): Match = Match(
+    id = id,
+    petId = petId,
+    petName = petName,
+    ownerId = ownerId,
+    ownerName = ownerName,
+    adopterId = adopterId,
+    adopterName = adopterName,
+    lastMessage = lastMessage,
+    lastSenderId = lastSenderId,
+    timestamp = timestamp
+)
+
+fun Match.toDto(): MatchDto = MatchDto(
+    id = id,
+    petId = petId,
+    petName = petName,
+    ownerId = ownerId,
+    ownerName = ownerName,
+    adopterId = adopterId,
+    adopterName = adopterName,
+    lastMessage = lastMessage,
+    lastSenderId = lastSenderId,
+    timestamp = timestamp
+)
+
+
+// Message ------------------------------------------------------------------
+
+fun MessageDto.toDomain(): Message = Message(
+    id = id,
+    senderId = senderId,
+    text = text,
+    timestamp = timestamp
+)
+
+fun Message.toDto(): MessageDto = MessageDto(
+    id = id,
+    senderId = senderId,
+    text = text,
+    timestamp = timestamp
+)
+
+
+// StreetAnimalReport ------------------------------------------------------------------
+
+fun StreetAnimalReportDto.toDomain(): StreetAnimalReport =
+    StreetAnimalReport(
+        id = id,
+        reporterEmail = reporterEmail,
+        reporterName = reporterName,
+        description = description,
+        address = address,
+        photos = photos,
+        timestamp = timestamp
+    )
+
+fun StreetAnimalReport.toDto(): StreetAnimalReportDto =
+    StreetAnimalReportDto(
+        id = id,
+        reporterEmail = reporterEmail,
+        reporterName = reporterName,
+        description = description,
+        address = address,
+        photos = photos,
+        timestamp = timestamp
+    )

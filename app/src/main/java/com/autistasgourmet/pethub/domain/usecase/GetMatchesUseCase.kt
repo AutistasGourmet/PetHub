@@ -57,6 +57,7 @@ class GetMatchesUseCase @Inject constructor(
                                 Log.d("GetMatchesUseCase", "Perfil encontrado para el interesado $userId: ${profile.name}")
                                 MatchItemUiState(
                                     userId = userId,
+                                    petId = pet.id,
                                     fullName = "${profile.name} ${profile.lastName}",
                                     interestedInPetName = pet.name,
                                     location = "${profile.municipality.displayName}, Zac.",

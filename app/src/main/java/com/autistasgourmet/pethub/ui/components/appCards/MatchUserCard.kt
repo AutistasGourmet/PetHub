@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
@@ -16,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.autistasgourmet.pethub.domain.repository.PetRepository
 import com.autistasgourmet.pethub.ui.theme.PetHubTheme
 
 @Composable
@@ -25,6 +28,10 @@ fun MatchUserCard(
     location: String,
     description: String,
     onViewProfileClick: () -> Unit,
+    onAccept: (() -> Unit)? = null,
+    onReject: (() -> Unit)? = null,
+    petPhotoId: String = "",
+    petRepository: PetRepository? = null,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -47,20 +54,18 @@ fun MatchUserCard(
                     modifier = Modifier
                         .size(64.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFE0C8FF)),
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Person,
-                        contentDescription = "User Avatar",
-                        tint = Color(0xFF5A3194),
+                        contentDescription = "Avatar de usuario",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(40.dp)
                     )
                 }
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = userName,
                         style = MaterialTheme.typography.titleMedium,
@@ -72,7 +77,6 @@ fun MatchUserCard(
                         color = Color.Green,
                         fontWeight = FontWeight.Medium
                     )
-
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         shape = RoundedCornerShape(16.dp)
@@ -84,7 +88,7 @@ fun MatchUserCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LocationOn,
-                                contentDescription = "Location",
+                                contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -104,22 +108,99 @@ fun MatchUserCard(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Button(
-                onClick = onViewProfileClick,
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .height(40.dp),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
-            ) {
-                Text(
-                    text = "Ver Perfil",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
+            if (onAccept != null && onReject != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Ver Perfil
+                    Button(
+                        onClick = onViewProfileClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
+                        Text(
+                            text = "Ver Perfil",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    // Rechazar
+                    Button(
+                        onClick = onReject,
+                        modifier = Modifier
+                            .weight(0.6f)
+                            .height(44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFFFE5EC),
+                            contentColor = Color(0xFFB0003A)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Rechazar",
+                            modifier = Modifier.size(18.dp)
+                        )
+//                        Spacer(Modifier.width(4.dp))
+//                        Text(
+//                            text = "",
+//                            style = MaterialTheme.typography.labelLarge,
+//                            fontWeight = FontWeight.Bold
+//                        )
+                    }
+
+                    // Aceptar
+                    Button(
+                        onClick = onAccept,
+                        modifier = Modifier
+                            .weight(0.6f)
+                            .height(44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFE8FFEA),
+                            contentColor = Color(0xFF1B6B24)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Favorite,
+                            contentDescription = "Aceptar",
+                            modifier = Modifier.size(18.dp)
+                        )
+//                        Spacer(Modifier.width(4.dp))
+//                        Text(
+//                            text = "Aceptar",
+//                            style = MaterialTheme.typography.labelLarge,
+//                            fontWeight = FontWeight.Bold
+//                        )
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onViewProfileClick,
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(40.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Text(
+                        text = "Ver Perfil",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }
@@ -135,7 +216,9 @@ fun MatchUserCardPreview() {
                 interestedInPetName = "Toby",
                 location = "Guadalupe, Zac.",
                 description = "Apartamento, Tengo Mascotas Actualmente",
-                onViewProfileClick = {}
+                onViewProfileClick = {},
+                onAccept = {},
+                onReject = {}
             )
         }
     }

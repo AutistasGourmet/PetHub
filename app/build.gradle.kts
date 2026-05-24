@@ -69,6 +69,9 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
 
+    // Location
+    implementation(libs.play.services.location)
+
     // Storage
 //    implementation(libs.aws.android.sdk.s3)
 

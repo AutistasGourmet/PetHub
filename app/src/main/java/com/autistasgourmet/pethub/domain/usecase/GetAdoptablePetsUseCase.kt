@@ -4,19 +4,17 @@ import android.util.Log
 import com.autistasgourmet.pethub.domain.model.*
 import com.autistasgourmet.pethub.domain.repository.AdopterProfileRepository
 import com.autistasgourmet.pethub.domain.repository.AuthRepository
+import com.autistasgourmet.pethub.domain.repository.MatchRepository
 import com.autistasgourmet.pethub.domain.repository.PetRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.*
 import javax.inject.Inject
 
 class GetAdoptablePetsUseCase @Inject constructor(
     private val repository: PetRepository,
     private val authRepository: AuthRepository,
-    private val profileRepository: AdopterProfileRepository
+    private val profileRepository: AdopterProfileRepository,
+    private val matchRepository: MatchRepository
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(): Flow<List<Pet>> {
@@ -24,19 +22,32 @@ class GetAdoptablePetsUseCase @Inject constructor(
             if (user == null) return@flatMapLatest flowOf(emptyList())
 
             val profileFlow = flow { emit(profileRepository.getProfile(user.uid)) }
+            
+            // También necesitamos los matches para ocultar mascotas ya adoptadas/conectadas
+            val matchesFlow = combine(
+                matchRepository.getMatches(user.email),
+                matchRepository.getMatches(user.uid)
+            ) { emailMatches, uidMatches ->
+                (emailMatches + uidMatches).distinctBy { it.id }
+            }
 
             combine(
                 repository.getPets(),
                 repository.getUserInterests(user.uid),
-                profileFlow
-            ) { allPets, interests, profile ->
+                profileFlow,
+                matchesFlow
+            ) { allPets, interests, profile, confirmedMatches ->
                 Log.d("GetAdoptablePetsUseCase", "CU-04: Procesando mascotas compatibles para ${user.email}")
+                
+                val confirmedPetIds = confirmedMatches.map { it.petId }
                 
                 val filteredPets = allPets.filter { pet ->
                     // excluir mascotas propias
                     val isOwnPet = pet.ownerEmail == user.email
-                    // excluir mascotas ya calificadas
+                    // excluir mascotas ya calificadas (intereses)
                     val isAlreadySeen = interests.contains(pet.id)
+                    // excluir si ya tiene un match confirmado (aunque el interés se haya borrado)
+                    val hasMatch = confirmedPetIds.contains(pet.id)
                     
                     // filtro estricto de sociabilidad
                     val passesStrictFilter = profile?.let { p ->
@@ -47,7 +58,7 @@ class GetAdoptablePetsUseCase @Inject constructor(
                         !(kidsConflict || dogsConflict || catsConflict)
                     } ?: true
 
-                    !isOwnPet && !isAlreadySeen && passesStrictFilter
+                    !isOwnPet && !isAlreadySeen && !hasMatch && passesStrictFilter
                 }
 
                 // Puntaje de relevancia
