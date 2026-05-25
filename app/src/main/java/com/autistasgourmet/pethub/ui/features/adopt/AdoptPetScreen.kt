@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.autistasgourmet.pethub.domain.model.*
+import com.autistasgourmet.pethub.domain.repository.PetRepository
 import com.autistasgourmet.pethub.ui.components.appCards.AdoptPetCard
 
 @Composable
@@ -51,7 +52,7 @@ fun AdoptPetScreenContent(
     pets: List<Pet>,
     isLoading: Boolean,
     errorMessage: String?,
-    petRepository: com.autistasgourmet.pethub.domain.repository.PetRepository,
+    petRepository: PetRepository,
     onNavigateToDetail: (String, String) -> Unit,
     onLikePet: (Pet) -> Unit,
     onDislikePet: (Pet) -> Unit

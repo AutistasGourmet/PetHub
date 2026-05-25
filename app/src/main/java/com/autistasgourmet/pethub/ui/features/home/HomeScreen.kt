@@ -16,21 +16,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.AddBox
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,15 +34,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.autistasgourmet.pethub.ui.components.AppCheckBox
-import com.autistasgourmet.pethub.ui.components.AppDropdown
-import com.autistasgourmet.pethub.ui.components.AppSectionText
-import com.autistasgourmet.pethub.ui.components.appButtons.AppPrimaryButton
-import com.autistasgourmet.pethub.ui.components.appChips.AppChoiceChips
-import com.autistasgourmet.pethub.ui.components.appChips.AppFilterChips
-import com.autistasgourmet.pethub.ui.components.appFields.AppNumberField
-import com.autistasgourmet.pethub.ui.components.appFields.AppTextArea
-import com.autistasgourmet.pethub.ui.components.appFields.AppTextField
 import com.autistasgourmet.pethub.ui.navigation.NavigationViewModel
 
 @Composable
@@ -55,6 +41,7 @@ fun HomeScreen(
     onNavigateToAdopt: () -> Unit,
     onNavigateToPublish: () -> Unit,
     onNavigateToMatches: () -> Unit,
+    onNavigateToStreetAnimals: () -> Unit,
     navigationViewModel: NavigationViewModel = hiltViewModel()
 ) {
     Column(
@@ -114,12 +101,20 @@ fun HomeScreen(
                 title = "Mis Matches",
                 description = "Descubre quién está listo para adoptar",
                 icon = Icons.Default.Person,
-                iconContainerColor = Color(0xFFE8F5E9), // Light green
-                iconColor = Color(0xFF4CAF50), // Green
-                modifier = Modifier.weight(0.5f),
+                iconContainerColor = Color(0xFFE8F5E9),
+                iconColor = Color(0xFF4CAF50),
+                modifier = Modifier.weight(1f),
                 onClick = onNavigateToMatches
             )
-            Spacer(modifier = Modifier.weight(0.5f))
+            QuickAccessCard(
+                title = "Animales Callejeros",
+                description = "Ayuda a reportar animales en situación de calle",
+                icon = Icons.Outlined.CameraAlt,
+                iconContainerColor = Color(0xFFE8EAF6),
+                iconColor = Color(0xFF3F51B5),
+                modifier = Modifier.weight(1f),
+                onClick = onNavigateToStreetAnimals
+            )
         }
     }
 }

@@ -16,4 +16,13 @@ sealed interface MainRoute {
     @Serializable data class PetDetail(val petId: String, val petName: String) : MainRoute
     @Serializable data object Matches : MainRoute
     @Serializable data class CandidateProfile(val userId: String, val petName: String) : MainRoute
+    @Serializable data class Chat(
+        val matchId: String, 
+        val userName: String, 
+        val petName: String,
+        val petPhotoId: String = ""
+    ) : MainRoute
+    @Serializable data object StreetAnimals : MainRoute
+    @Serializable data class StreetAnimalReportDetail(val reportId: String) : MainRoute
+    @Serializable data object ReportStreetAnimal : MainRoute
 }

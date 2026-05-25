@@ -1,21 +1,9 @@
 package com.autistasgourmet.pethub.di
 
 import android.content.Context
-import com.autistasgourmet.pethub.data.repository.AdopterProfileRepositoryImpl
-import com.autistasgourmet.pethub.data.repository.AuthRepositoryImpl
-import com.autistasgourmet.pethub.data.repository.PetRepositoryImpl
-import com.autistasgourmet.pethub.data.repository.StorageRepositoryImpl
-import com.autistasgourmet.pethub.domain.repository.AdopterProfileRepository
-import com.autistasgourmet.pethub.domain.repository.AuthRepository
-import com.autistasgourmet.pethub.domain.repository.PetRepository
-import com.autistasgourmet.pethub.domain.repository.StorageRepository
-import com.autistasgourmet.pethub.domain.usecase.CompleteAdopterProfileUseCase
-import com.autistasgourmet.pethub.domain.usecase.ExpressInterestUseCase
-import com.autistasgourmet.pethub.domain.usecase.GetAdoptablePetsUseCase
-import com.autistasgourmet.pethub.domain.usecase.GetPetDetailUseCase
-import com.autistasgourmet.pethub.domain.usecase.LoginUseCase
-import com.autistasgourmet.pethub.domain.usecase.RegisterUseCase
-import com.autistasgourmet.pethub.domain.usecase.SavePetUseCase
+import com.autistasgourmet.pethub.data.repository.*
+import com.autistasgourmet.pethub.domain.repository.*
+import com.autistasgourmet.pethub.domain.usecase.*
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
@@ -70,6 +58,18 @@ object AppModule {
         return StorageRepositoryImpl(storage)
     }
 
+    @Provides
+    @Singleton
+    fun provideMatchRepository(firestore: FirebaseFirestore): MatchRepository {
+        return MatchRepositoryImpl(firestore)
+    }
+
+    @Provides
+    @Singleton
+    fun provideChatRepository(firestore: FirebaseFirestore): ChatRepository {
+        return ChatRepositoryImpl(firestore)
+    }
+
     // Use Cases --------------------------------------------------------
 
     @Provides
@@ -105,9 +105,10 @@ object AppModule {
     fun provideGetAdoptablePetsUseCase(
         repository: PetRepository,
         authRepository: AuthRepository,
-        profileRepository: AdopterProfileRepository
+        profileRepository: AdopterProfileRepository,
+        matchRepository: MatchRepository
     ): GetAdoptablePetsUseCase {
-        return GetAdoptablePetsUseCase(repository, authRepository, profileRepository)
+        return GetAdoptablePetsUseCase(repository, authRepository, profileRepository, matchRepository)
     }
 
     @Provides
@@ -120,5 +121,29 @@ object AppModule {
     @Singleton
     fun provideGetPetDetailUseCase(repository: PetRepository): GetPetDetailUseCase {
         return GetPetDetailUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideStreetAnimalRepository(firestore: FirebaseFirestore): StreetAnimalRepository {
+        return StreetAnimalRepositoryImpl(firestore)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetStreetAnimalReportsUseCase(repository: StreetAnimalRepository): GetStreetAnimalReportsUseCase {
+        return GetStreetAnimalReportsUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetStreetAnimalReportDetailUseCase(repository: StreetAnimalRepository): GetStreetAnimalReportDetailUseCase {
+        return GetStreetAnimalReportDetailUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSaveStreetAnimalReportUseCase(repository: StreetAnimalRepository): SaveStreetAnimalReportUseCase {
+        return SaveStreetAnimalReportUseCase(repository)
     }
 }

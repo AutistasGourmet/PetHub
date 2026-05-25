@@ -26,6 +26,7 @@ import com.autistasgourmet.pethub.ui.components.appCards.AppSociabilityBox
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.autistasgourmet.pethub.domain.model.*
+import com.autistasgourmet.pethub.domain.repository.PetRepository
 
 @Composable
 fun PetDetailScreen(
@@ -53,7 +54,7 @@ fun PetDetailScreen(
 @Composable
 fun PetDetailContent(
     pet: Pet,
-    petRepository: com.autistasgourmet.pethub.domain.repository.PetRepository
+    petRepository: PetRepository
 ) {
     Column(
         modifier = Modifier

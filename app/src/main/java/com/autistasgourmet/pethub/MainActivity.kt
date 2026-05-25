@@ -4,20 +4,30 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -72,11 +82,26 @@ class MainActivity : ComponentActivity() {
                     }
                     destination?.hasRoute<MainRoute.Matches>() == true -> "Matches"
                     destination?.hasRoute<MainRoute.CandidateProfile>() == true -> "Perfil de Adoptante"
+                    destination?.hasRoute<MainRoute.Chat>() == true -> {
+                        val route = navBackStackEntry?.toRoute<MainRoute.Chat>()
+                        route?.userName ?: "Chat"
+                    }
+                    destination?.hasRoute<MainRoute.StreetAnimals>() == true -> "Animales Callejeros"
+                    destination?.hasRoute<MainRoute.StreetAnimalReportDetail>() == true -> "Publicación"
+                    destination?.hasRoute<MainRoute.ReportStreetAnimal>() == true -> "Reporta un animal"
                     else -> ""
                 }
 
+                val currentSubtitle = when {
+                    destination?.hasRoute<MainRoute.Chat>() == true -> {
+                        val route = navBackStackEntry?.toRoute<MainRoute.Chat>()
+                        route?.petName
+                    }
+                    else -> null
+                }
+
                 val isMainRoute = destination?.let {
-                    !it.hasRoute<Route.Login>() && !it.hasRoute<Route.Register>()
+                    !it.hasRoute<Route.Login>() && !it.hasRoute<Route.Register>() && !it.hasRoute<MainRoute.Chat>()
                 } ?: false
 
                 val showBackButton = isMainRoute && destination?.let {
@@ -94,12 +119,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val showTopBar = isMainRoute && destination?.let {
+                    !it.hasRoute<MainRoute.Chat>()
+                } ?: false
+
                 Scaffold(
-                    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                    modifier = Modifier.fillMaxSize(),
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     topBar = {
-                        if (isMainRoute) {
+                        if (showTopBar) {
                             AppTopBar(
                                 title = currentTitle,
                                 onBackClick = if (showBackButton) {
@@ -109,7 +138,11 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     bottomBar = {
-                        if (isMainRoute) {
+                        val showBottomBar = isMainRoute && destination?.let {
+                            !it.hasRoute<MainRoute.Chat>()
+                        } ?: false
+
+                        if (showBottomBar) {
                             AppBottomBar(
                                 currentDestination = destination,
                                 onNavigate = { route ->
@@ -135,7 +168,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
-                    }
+                    },
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0)
                 ) { innerPadding ->
                     Surface(
                         modifier = Modifier.fillMaxSize(),
