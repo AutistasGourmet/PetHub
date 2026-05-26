@@ -118,13 +118,14 @@ class MatchesViewModel @Inject constructor(
                                 val pet = petRepository.getPetById(m.petId)
                                 val isOwner = m.ownerId == currentUser?.email
                                 val otherUserId = if (isOwner) m.adopterId else m.ownerId
-                                val otherUserName = if (isOwner) m.adopterName else m.ownerName
-                                
+
                                 emit(MatchItemUiState(
                                     userId = otherUserId,
                                     petId = m.petId,
                                     matchId = m.id,
-                                    fullName = otherUserName,
+                                    // Siempre mostramos el nombre del adoptante (el interesado),
+                                    // tanto al dueño como al propio adoptante
+                                    fullName = m.adopterName,
                                     interestedInPetName = m.petName,
                                     location = "", 
                                     description = "",

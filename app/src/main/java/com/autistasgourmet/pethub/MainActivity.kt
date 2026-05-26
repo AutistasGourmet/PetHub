@@ -108,7 +108,9 @@ class MainActivity : ComponentActivity() {
                     !it.hasRoute<MainRoute.Home>() &&
                     !it.hasRoute<MainRoute.Adopt>() &&
                     !it.hasRoute<MainRoute.Publish>() &&
-                    !it.hasRoute<MainRoute.Profile>()
+                    !it.hasRoute<MainRoute.Profile>() &&
+                    !it.hasRoute<MainRoute.Matches>() &&
+                    !it.hasRoute<MainRoute.StreetAnimals>()
                 } ?: false
 
                 val snackbarHostState = remember { SnackbarHostState() }
