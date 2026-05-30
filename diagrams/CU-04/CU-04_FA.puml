@@ -1,0 +1,37 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-04: Explorar Mascotas en Adopción (Flujo Alterno - Fin de Recomendaciones)
+
+actor "Animalover Adoptante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "AdoptScreen" as UI
+participant "AdoptPetViewModel" as VM
+end box
+
+Actor -> UI: Solicita visualizar la siguiente mascota (Swipe)
+activate UI
+
+UI -> VM: onSwipePet()
+activate VM
+
+VM -> VM: Remover mascota actual (detecta que la pila local está vacía)
+VM --> UI: Estado de interfaz sin elementos
+UI --> Actor: Muestra un mensaje indicando que no hay más mascotas por mostrar
+deactivate VM
+deactivate UI
+
+@enduml

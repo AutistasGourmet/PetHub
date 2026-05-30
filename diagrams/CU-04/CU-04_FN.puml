@@ -1,0 +1,96 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-04: Explorar Mascotas en Adopción (Flujo Normal)
+
+actor "Animalover Adoptante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "AdoptScreen" as UI
+participant "AdoptPetViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetAdoptablePetsUseCase" as UC
+participant "PetRepository" as Repo
+participant "AdopterProfileRepository" as ProfileRepo
+end box
+
+box "Data Layer" #FEF9E7
+participant "PetRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> UI: Accede al apartado de adopción
+activate UI
+
+UI -> VM: loadPets()
+activate VM
+
+VM -> UC: invoke()
+activate UC
+
+UC -> ProfileRepo: getProfile(userId)
+activate ProfileRepo
+ProfileRepo -> Remote: Obtiene perfil de adoptante
+activate Remote
+Remote --> ProfileRepo: DocumentSnapshot (Perfil completo existente)
+deactivate Remote
+ProfileRepo --> UC: Objeto Perfil Adoptante
+deactivate ProfileRepo
+
+UC -> Repo: getPets()
+activate Repo
+Repo -> RepoImpl: getPets()
+activate RepoImpl
+RepoImpl -> Remote: Obtiene todas las mascotas de la BD
+activate Remote
+Remote --> RepoImpl: QuerySnapshot (Listado de mascotas)
+deactivate Remote
+RepoImpl --> Repo: Lista de Mascotas
+deactivate RepoImpl
+Repo --> UC: Lista de Mascotas
+deactivate Repo
+
+UC -> Repo: getUserInterests(userId)
+activate Repo
+Repo --> UC: Lista de IDs de mascotas ya calificadas
+deactivate Repo
+
+UC -> UC: Filtrar mascotas (excluir propias, calificadas y conflictos de sociabilidad)
+UC -> UC: Priorizar y calcular puntaje de relevancia (Ubicación, vivienda, patio)
+
+UC --> VM: Lista de Mascotas recomendadas (ordenada por relevancia)
+deactivate UC
+
+VM -> VM: Cargar pila de mascotas recomendadas
+VM --> UI: Estado de interfaz con mascotas disponibles
+UI --> Actor: Muestra una mascota disponible en adopción
+deactivate VM
+deactivate UI
+
+|||
+
+Actor -> UI: Solicita visualizar la siguiente mascota (Swipe)
+activate UI
+UI -> VM: onSwipePet()
+activate VM
+VM -> VM: Remover mascota actual de la pila local
+VM --> UI: Estado de interfaz con la siguiente mascota activa
+UI --> Actor: Presenta la siguiente mascota disponible
+deactivate VM
+deactivate UI
+
+@enduml

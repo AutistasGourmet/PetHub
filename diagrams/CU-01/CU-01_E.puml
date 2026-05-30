@@ -1,0 +1,108 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-01: Iniciar Sesión (Excepciones)
+
+actor "Animalover" as Actor
+
+box "UI Layer" #F5F5F5
+participant "LoginScreen" as UI
+participant "LoginViewModel" as VM
+participant "RegisterScreen" as RegUI
+participant "RegisterViewModel" as RegVM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "LoginUseCase" as UC
+participant "RegisterUseCase" as RegUC
+participant "AuthRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "AuthRepositoryImpl" as RepoImpl
+participant "FirebaseAuth" as Remote
+end box
+
+== E1: Credenciales Inválidas ==
+
+Actor -> UI: Ingresa credenciales de identidad (correo electrónico, contraseña)
+activate UI
+
+UI -> VM: login(email, password)
+activate VM
+
+VM -> UC: invoke(email, password)
+activate UC
+
+UC -> Repo: login(email, password)
+activate Repo
+Repo -> RepoImpl: login(email, password)
+activate RepoImpl
+
+RepoImpl -> Remote: signInWithEmailAndPassword(email, password)
+activate Remote
+Remote --> RepoImpl: Exception (Correo o contraseña incorrectos)
+deactivate Remote
+
+RepoImpl --> Repo: Result.failure(Exception)
+deactivate RepoImpl
+Repo --> UC: Result.failure(Exception)
+deactivate Repo
+
+UC --> VM: Result.failure(Exception)
+deactivate UC
+
+VM --> UI: Error
+UI --> Actor: Muestra un mensaje indicando error de autentificación
+deactivate VM
+deactivate UI
+
+|||
+
+== E2: Correo Ya Registrado ==
+
+Actor -> RegUI: Proporciona sus datos básicos (nombre, correo electrónico, contraseña)
+activate RegUI
+
+RegUI -> RegVM: register(email, password, name)
+activate RegVM
+
+RegVM -> RegUC: invoke(email, password, name)
+activate RegUC
+
+RegUC -> Repo: register(email, password, name)
+activate Repo
+Repo -> RepoImpl: register(email, password, name)
+activate RepoImpl
+
+RepoImpl -> Remote: createUserWithEmailAndPassword(email, password)
+activate Remote
+Remote --> RepoImpl: Exception (Correo ya vinculado a otra cuenta)
+deactivate Remote
+
+RepoImpl --> Repo: Result.failure(Exception)
+deactivate RepoImpl
+Repo --> RegUC: Result.failure(Exception)
+deactivate Repo
+
+RegUC --> RegVM: Result.failure(Exception)
+deactivate RegUC
+
+RegVM --> RegUI: Error
+RegUI --> Actor: Muestra un mensaje de error indicando que la cuenta ya existe
+deactivate RegVM
+deactivate RegUI
+
+@enduml

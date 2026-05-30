@@ -1,0 +1,83 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-08: Consultar Detalle del Perfil Interesado (Flujo Normal)
+
+actor "Animalover Publicante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "MatchesScreen" as MatchesUI
+participant "CandidateProfileScreen" as UI
+participant "CandidateProfileViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetAdopterProfileUseCase" as UC
+participant "AdopterProfileRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "AdopterProfileRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> MatchesUI: Selecciona un candidato de la lista de interesados (userId, petId)
+activate MatchesUI
+
+MatchesUI -> UI: navigateToCandidateProfile(userId, petId)
+activate UI
+deactivate MatchesUI
+
+UI -> VM: init(userId, petId)
+activate VM
+
+VM -> UC: invoke(userId)
+activate UC
+
+UC -> Repo: getProfile(userId)
+activate Repo
+
+Repo -> RepoImpl: getProfile(userId)
+activate RepoImpl
+
+RepoImpl -> Remote: Obtiene documento de perfil de la BD
+activate Remote
+Remote --> RepoImpl: DocumentSnapshot (con datos de perfil)
+deactivate Remote
+
+RepoImpl --> Repo: Objeto AdopterProfile
+deactivate RepoImpl
+
+Repo --> UC: Objeto AdopterProfile
+deactivate Repo
+
+UC --> VM: Objeto AdopterProfile
+deactivate UC
+
+VM -> VM: Mapear perfil de adoptante a datos de vista (CandidateProfileUiState)
+VM --> UI: Estado de interfaz con datos del perfil
+deactivate VM
+
+UI --> Actor: Muestra el detalle del perfil interesado (experiencia, vivienda, patio, etc.)
+
+Actor -> UI: Cierra el apartado del detalle del perfil del interesado
+UI -> MatchesUI: navigateBack()
+activate MatchesUI
+deactivate UI
+
+MatchesUI --> Actor: Muestra nuevamente la lista general de interesados
+deactivate MatchesUI
+
+@enduml

@@ -1,0 +1,109 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-02: Completar Perfil de Adoptante (Flujo Normal)
+
+actor "Animalover Adoptante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "ProfileScreen" as ProfileUI
+participant "ProfileViewModel" as ProfileVM
+participant "CompleteProfileScreen" as UI
+participant "CompleteAdopterProfileViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetAdopterProfileUseCase" as GetUC
+participant "CompleteAdopterProfileUseCase" as UC
+participant "AdopterProfileRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "AdopterProfileRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> ProfileUI: Accede a la sección para gestionar su perfil
+activate ProfileUI
+
+ProfileUI -> ProfileVM: loadData(userId)
+activate ProfileVM
+
+ProfileVM -> GetUC: invoke(userId)
+activate GetUC
+
+GetUC -> Repo: getProfile(userId)
+activate Repo
+Repo -> RepoImpl: getProfile(userId)
+activate RepoImpl
+
+RepoImpl -> Remote: Obtiene perfil de adoptante por ID
+activate Remote
+Remote --> RepoImpl: Documento vacío (No existe perfil previo)
+deactivate Remote
+
+RepoImpl --> Repo: null
+deactivate RepoImpl
+Repo --> GetUC: null
+deactivate Repo
+
+GetUC --> ProfileVM: null
+deactivate GetUC
+
+ProfileVM --> ProfileUI: Muestra datos de identidad básicos (nombre de animalover, correo electrónico)
+deactivate ProfileVM
+
+|||
+
+Actor -> ProfileUI: Selecciona la opción para completar su perfil de adoptante
+ProfileUI --> Actor: Muestra Formulario (CompleteProfileScreen)
+deactivate ProfileUI
+
+Actor -> UI: Ingresa información obligatoria en formulario (nombre, edad, ocupación, vivienda, patio, experiencia, ubicación)
+activate UI
+Actor -> UI: Confirma los cambios
+
+UI -> VM: saveProfile(adopterProfile)
+activate VM
+
+VM -> UC: invoke(adopterProfile)
+activate UC
+
+UC -> UC: Verificar la integridad de la información (formatos válidos)
+
+UC -> Repo: saveProfile(profile)
+activate Repo
+Repo -> RepoImpl: saveProfile(profile)
+activate RepoImpl
+
+RepoImpl -> Remote: Registra el nuevo perfil en la BD
+activate Remote
+Remote --> RepoImpl: Confirmación de registro exitoso
+deactivate Remote
+
+RepoImpl --> Repo: Result.success
+deactivate RepoImpl
+Repo --> UC: Result.success
+deactivate Repo
+
+UC --> VM: Result.success
+deactivate UC
+
+VM --> UI: Exito
+UI --> Actor: Notifica éxito y regresa a gestionar perfil, mostrando la información resumida
+deactivate VM
+deactivate UI
+
+@enduml

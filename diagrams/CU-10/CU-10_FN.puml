@@ -1,0 +1,168 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-10: Conectar con Interesado (Flujo Normal - Comunicación Bidireccional Real-Time)
+
+actor "Animalover Emisor\n(Publicante/Adoptante)" as Emisor
+
+box "Dispositivo Emisor (UI Layer)" #F5F5F5
+participant "ChatScreen (Emisor)" as UI_Emi
+participant "ChatViewModel (Emisor)" as VM_Emi
+end box
+
+box "Dispositivo Emisor (Domain Layer)" #EAF2F8
+participant "SendMessageUseCase" as UC_Emi
+participant "AuthRepository" as Auth_Emi
+participant "ChatRepository (Emisor)" as Repo_Emi
+end box
+
+box "Dispositivo Emisor (Data Layer)" #FEF9E7
+participant "ChatRepositoryImpl (Emisor)" as RepoImpl_Emi
+end box
+
+box "Backend Central (Firestore)" #FBEEE6
+participant "FirebaseFirestore" as Remote
+end box
+
+box "Dispositivo Receptor (Data Layer)" #FEF9E7
+participant "ChatRepositoryImpl (Receptor)" as RepoImpl_Rec
+end box
+
+box "Dispositivo Receptor (Domain Layer)" #EAF2F8
+participant "GetChatMessagesUseCase" as UC_Rec
+participant "ChatRepository (Receptor)" as Repo_Rec
+end box
+
+box "Dispositivo Receptor (UI Layer)" #F5F5F5
+participant "ChatViewModel (Receptor)" as VM_Rec
+participant "ChatScreen (Receptor)" as UI_Rec
+end box
+
+actor "Animalover Receptor\n(Adoptante/Publicante)" as Receptor
+
+== Fase 1: Establecimiento de Canal y Consulta de Historial ==
+
+Receptor -> UI_Rec: Abre pantalla de Chat de la conexión (matchId)
+activate UI_Rec
+
+UI_Rec -> VM_Rec: loadMessages()
+activate VM_Rec
+
+VM_Rec -> UC_Rec: invoke(matchId)
+activate UC_Rec
+
+UC_Rec -> Repo_Rec: getMessages(matchId)
+activate Repo_Rec
+
+Repo_Rec -> RepoImpl_Rec: getMessages(matchId)
+activate RepoImpl_Rec
+
+RepoImpl_Rec -> Remote: addSnapshotListener() en subcolección 'messages'
+activate Remote
+Remote --> RepoImpl_Rec: QuerySnapshot (Flujo de Mensajes previos)
+deactivate Remote
+
+RepoImpl_Rec --> Repo_Rec: Flow<List<Message>>
+deactivate RepoImpl_Rec
+
+Repo_Rec --> UC_Rec: Flow<List<Message>>
+deactivate Repo_Rec
+
+UC_Rec --> VM_Rec: Flow<List<Message>>
+deactivate UC_Rec
+
+VM_Rec --> UI_Rec: Actualiza estado con historial
+deactivate VM_Rec
+
+UI_Rec --> Receptor: Presenta historial de mensajes cronológicamente
+deactivate UI_Rec
+
+|||
+
+== Fase 2: Envío de Nuevo Mensaje (Emisor) ==
+
+Emisor -> UI_Emi: Ingresa mensaje de texto y presiona Enviar
+activate UI_Emi
+
+UI_Emi -> VM_Emi: onSendMessage(text)
+activate VM_Emi
+
+VM_Emi -> UC_Emi: invoke(matchId, text)
+activate UC_Emi
+
+UC_Emi -> Auth_Emi: currentUser()
+activate Auth_Emi
+Auth_Emi --> UC_Emi: Objeto Usuario Autenticado
+deactivate Auth_Emi
+
+UC_Emi -> UC_Emi: Crear entidad Mensaje (senderId = email, text = text, timestamp)
+
+UC_Emi -> Repo_Emi: sendMessage(matchId, message)
+activate Repo_Emi
+
+Repo_Emi -> RepoImpl_Emi: sendMessage(matchId, message)
+activate RepoImpl_Emi
+
+RepoImpl_Emi -> Remote: runTransaction (Registrar mensaje en 'messages' y actualizar 'lastMessage' en Match)
+activate Remote
+Remote --> RepoImpl_Emi: Transacción completada con éxito
+deactivate Remote
+
+RepoImpl_Emi --> Repo_Emi: Result.success
+deactivate RepoImpl_Emi
+
+Repo_Emi --> UC_Emi: Result.success
+deactivate Repo_Emi
+
+UC_Emi --> VM_Emi: Result.success
+deactivate UC_Emi
+
+VM_Emi --> UI_Emi: Confirmación de envío exitoso
+deactivate VM_Emi
+
+UI_Emi --> Emisor: Muestra burbuja de mensaje con indicador de enviado
+deactivate UI_Emi
+
+|||
+
+== Fase 3: Sincronización en Tiempo Real y Notificación (Receptor) ==
+
+alt Receptor tiene la aplicación abierta en el Chat (Activo)
+    Remote -> RepoImpl_Rec: Snapshot Listener disparado (Nuevo mensaje detectado)
+    activate RepoImpl_Rec
+    
+    RepoImpl_Rec -> RepoImpl_Rec: Mapea MessageDto a Message
+    
+    RepoImpl_Rec --> Repo_Rec: Flow emite nueva lista
+    activate Repo_Rec
+    Repo_Rec --> UC_Rec: Flow emite nueva lista
+    activate UC_Rec
+    UC_Rec --> VM_Rec: Flow emite nueva lista
+    activate VM_Rec
+    VM_Rec --> UI_Rec: Estado de UI actualizado
+    activate UI_Rec
+    UI_Rec --> Receptor: Muestra nueva burbuja de mensaje en tiempo real
+    deactivate UI_Rec
+    deactivate VM_Rec
+    deactivate UC_Rec
+    deactivate Repo_Rec
+    deactivate RepoImpl_Rec
+
+else Receptor no se encuentra consultando la comunicación activamente (Segundo Plano)
+    Remote -> Remote: Ejecuta Cloud Function de notificación push
+    Remote -> Receptor: Envía notificación en barra de tareas ("Nuevo mensaje de...")
+end
+
+@enduml

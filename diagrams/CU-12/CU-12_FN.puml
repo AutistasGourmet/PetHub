@@ -1,0 +1,119 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-12: Reportar Animal Callejero (Flujo Normal)
+
+actor "Animalover" as Actor
+
+box "UI Layer" #F5F5F5
+participant "ReportStreetAnimalScreen" as UI
+participant "LocationCard" as LocCard
+participant "ReportStreetAnimalViewModel" as VM
+end box
+
+box "Device Services" #EAFAF1
+participant "FusedLocationProviderClient" as FusedLocation
+participant "Geocoder" as Geocoder
+end box
+
+box "Domain Layer" #EAF2F8
+participant "SaveStreetAnimalReportUseCase" as UC
+participant "AuthRepository" as AuthRepo
+participant "StreetAnimalRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "StreetAnimalRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> UI: Adjunta fotografía y describe el estado del animal
+activate UI
+
+Actor -> UI: Selecciona obtener ubicación mediante GPS
+UI -> LocCard: click en obtener ubicación
+activate LocCard
+
+LocCard -> FusedLocation: lastLocation()
+activate FusedLocation
+FusedLocation --> LocCard: Coordenadas geográficas (Lat, Lng)
+deactivate FusedLocation
+
+LocCard -> Geocoder: getFromLocation(Lat, Lng)
+activate Geocoder
+Geocoder --> LocCard: Dirección física resuelta
+deactivate Geocoder
+
+LocCard -> VM: onUseCurrentLocation(resolvedAddress)
+activate VM
+VM -> VM: Actualizar dirección física en formulario
+deactivate VM
+
+LocCard --> UI: Muestra la ubicación obtenida en pantalla
+deactivate LocCard
+
+|||
+
+Actor -> UI: Confirma el envío del reporte (Presiona Publicar)
+UI -> VM: saveReport()
+activate VM
+
+VM -> AuthRepo: currentUser()
+activate AuthRepo
+AuthRepo --> VM: Objeto Usuario Autenticado
+deactivate AuthRepo
+
+VM -> VM: Procesar y codificar foto del animal en Base64
+
+VM -> Repo: saveReportPhoto(uid, base64Photo)
+activate Repo
+Repo -> RepoImpl: saveReportPhoto(uid, base64Photo)
+activate RepoImpl
+RepoImpl -> Remote: Registra la imagen en BD
+activate Remote
+Remote --> RepoImpl: Confirmación y ID de foto
+deactivate Remote
+RepoImpl --> Repo: Result.success(photoId)
+deactivate RepoImpl
+Repo --> VM: Result.success(photoId)
+deactivate Repo
+
+VM -> VM: Crear entidad StreetAnimalReport (id, reporterEmail, description, address, photos, timestamp)
+
+VM -> UC: invoke(report)
+activate UC
+
+UC -> Repo: saveReport(report)
+activate Repo
+Repo -> RepoImpl: saveReport(report)
+activate RepoImpl
+RepoImpl -> Remote: Registra el reporte en la BD
+activate Remote
+Remote --> RepoImpl: Confirmación de registro exitoso
+deactivate Remote
+RepoImpl --> Repo: Result.success
+deactivate RepoImpl
+Repo --> UC: Result.success
+deactivate Repo
+
+UC --> VM: Result.success
+deactivate UC
+
+VM --> UI: Confirmación de publicación exitosa
+UI --> Actor: Notifica que el reporte ha sido compartido y regresa a la vista general (CU-14)
+deactivate VM
+deactivate UI
+
+@enduml

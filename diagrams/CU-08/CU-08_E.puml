@@ -1,0 +1,92 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-08: Consultar Detalle del Perfil Interesado (Excepciones)
+
+actor "Animalover Publicante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "MatchesScreen" as MatchesUI
+participant "MatchesViewModel" as MatchesVM
+participant "CandidateProfileScreen" as UI
+participant "CandidateProfileViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetAdopterProfileUseCase" as UC
+participant "AdopterProfileRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "AdopterProfileRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Retiro de interés repentino ==
+
+Actor -> MatchesUI: Selecciona un candidato de la lista de interesados (userId, petId)
+activate MatchesUI
+
+MatchesUI -> UI: navigateToCandidateProfile(userId, petId)
+activate UI
+deactivate MatchesUI
+
+UI -> VM: init(userId, petId)
+activate VM
+
+VM -> UC: invoke(userId)
+activate UC
+
+UC -> Repo: getProfile(userId)
+activate Repo
+
+Repo -> RepoImpl: getProfile(userId)
+activate RepoImpl
+
+RepoImpl -> Remote: Obtiene documento de perfil de la BD
+activate Remote
+Remote --> RepoImpl: Documento inexistente o nulo (el adoptante retiró interés o eliminó cuenta)
+deactivate Remote
+
+RepoImpl --> Repo: null
+deactivate RepoImpl
+
+Repo --> UC: null
+deactivate Repo
+
+UC --> VM: null
+deactivate UC
+
+VM -> VM: Registrar error de no disponibilidad
+VM --> UI: Estado de interfaz con error (Perfil no disponible)
+deactivate VM
+
+UI --> Actor: Muestra diálogo "Perfil no disponible"
+
+Actor -> UI: Acepta el diálogo de error
+UI -> MatchesUI: navigateBack()
+activate MatchesUI
+deactivate UI
+
+MatchesUI -> MatchesVM: removeCandidate(userId)
+activate MatchesVM
+MatchesVM -> MatchesVM: Actualizar listado (remover candidato)
+MatchesVM --> MatchesUI: Estado actualizado de lista de interesados
+deactivate MatchesVM
+
+MatchesUI --> Actor: Muestra la lista de interesados actualizada sin el candidato
+deactivate MatchesUI
+
+@enduml

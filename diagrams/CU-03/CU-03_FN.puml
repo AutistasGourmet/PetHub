@@ -1,0 +1,92 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-03: Registrar Mascota (Flujo Normal)
+
+actor "Animalover Publicante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "RegisterPetScreen" as UI
+participant "RegisterPetViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "SavePetUseCase" as UC
+participant "PetRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "PetRepositoryImpl" as RepoImpl
+participant "Firebase" as Remote
+end box
+
+Actor -> UI: Selecciona la opción para crear una nueva publicación de adopción
+activate UI
+
+UI --> Actor: Muestra el Formulario de registro de mascota en adopción
+deactivate UI
+
+Actor -> UI: Sube fotografías e ingresa la información de la mascota
+activate UI
+
+Actor -> UI: Confirma la creación de la publicación
+UI -> VM: savePet()
+activate VM
+
+loop por cada foto cargada
+    VM -> VM: Codificar imagen a Base64
+    
+    VM -> Repo: savePetPhoto(userId, base64Photo)
+    activate Repo
+    Repo -> RepoImpl: savePetPhoto(userId, base64Photo)
+    activate RepoImpl
+    RepoImpl -> Remote: Registra la foto en BD
+    activate Remote
+    Remote --> RepoImpl: Confirmación y ID de la foto (photoId)
+    deactivate Remote
+    RepoImpl --> Repo: Result.success(photoId)
+    deactivate RepoImpl
+    Repo --> VM: Result.success(photoId)
+    deactivate Repo
+end
+
+VM -> UC: invoke(pet)
+activate UC
+
+UC -> UC: Verificar el formato de los datos (formatos válidos)
+
+UC -> Repo: savePet(pet)
+activate Repo
+Repo -> RepoImpl: savePet(pet)
+activate RepoImpl
+RepoImpl -> Remote: Registra la mascota en la BD
+activate Remote
+Remote --> RepoImpl: Confirmación de registro exitoso
+deactivate Remote
+
+RepoImpl --> Repo: Result.success
+deactivate RepoImpl
+Repo --> UC: Result.success
+deactivate Repo
+
+UC --> VM: Result.success
+deactivate UC
+
+VM --> UI: Exito
+UI --> Actor: Muestra un mensaje de confirmación exitosa y regresa
+deactivate VM
+deactivate UI
+
+@enduml

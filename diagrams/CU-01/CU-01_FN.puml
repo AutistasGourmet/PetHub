@@ -1,0 +1,68 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-01: Iniciar Sesión (Flujo Normal)
+
+actor "Animalover" as Actor
+
+box "UI Layer" #F5F5F5
+participant "LoginScreen" as UI
+participant "LoginViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "LoginUseCase" as UC
+participant "AuthRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "AuthRepositoryImpl" as RepoImpl
+participant "FirebaseAuth" as Remote
+end box
+
+Actor -> UI: Ingresa credenciales de identidad (correo electrónico, contraseña)
+activate UI
+
+UI -> VM: login(email, password)
+activate VM
+
+VM -> UC: invoke(email, password)
+activate UC
+
+UC -> Repo: login(email, password)
+activate Repo
+Repo -> RepoImpl: login(email, password)
+activate RepoImpl
+
+RepoImpl -> Remote: signInWithEmailAndPassword(email, password)
+activate Remote
+Remote --> RepoImpl: AuthResult (Sesión iniciada)
+deactivate Remote
+
+RepoImpl --> Repo: Result.success(Usuario)
+deactivate RepoImpl
+Repo --> UC: Result.success(Usuario)
+deactivate Repo
+
+UC --> VM: Result.success(Usuario)
+deactivate UC
+
+VM -> VM: Establecer sesión activa del usuario
+VM --> UI: Exito
+UI --> Actor: Otorga acceso y navega a la Pantalla Principal (Home)
+deactivate VM
+deactivate UI
+
+@enduml

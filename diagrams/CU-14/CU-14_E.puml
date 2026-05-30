@@ -1,0 +1,99 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-14: Consultar Reportes de Animales Callejeros (Excepciones)
+
+actor "Animalover" as Actor
+
+box "UI Layer" #F5F5F5
+participant "StreetAnimalsScreen" as UI
+participant "StreetAnimalsViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetStreetAnimalReportsUseCase" as UC
+participant "StreetAnimalRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "StreetAnimalRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Ausencia de reportes en el sistema ==
+
+Actor -> UI: Accede a la sección de reportes de "Animales Callejeros"
+activate UI
+UI -> VM: init() / loadReports()
+activate VM
+
+VM -> UC: invoke()
+activate UC
+UC -> Repo: getReports()
+activate Repo
+Repo -> RepoImpl: getReports()
+activate RepoImpl
+RepoImpl -> Remote: Consulta reportes activos en la BD
+activate Remote
+Remote --> RepoImpl: QuerySnapshot (vacio)
+deactivate Remote
+
+RepoImpl --> Repo: Flujo con lista vacía
+Repo --> UC: Flujo con lista vacía
+UC --> VM: Flujo con lista vacía
+deactivate UC
+deactivate Repo
+deactivate RepoImpl
+
+VM -> VM: Registrar estado sin publicaciones
+VM --> UI: Estado de interfaz sin elementos
+UI --> Actor: Muestra mensaje informativo: "Aún no hay reportes. ¡Sé el primero!"
+deactivate VM
+deactivate UI
+
+|||
+
+== E2: Interrupción de conectividad ==
+
+Actor -> UI: Solicita visualizar los reportes de avistamientos
+activate UI
+UI -> VM: init() / loadReports()
+activate VM
+
+VM -> UC: invoke()
+activate UC
+UC -> Repo: getReports()
+activate Repo
+Repo -> RepoImpl: getReports()
+activate RepoImpl
+RepoImpl -> Remote: Intenta consultar reportes en BD
+activate Remote
+Remote --> RepoImpl: Exception (Error de conexión de red)
+deactivate Remote
+
+RepoImpl --> Repo: Error de flujo
+deactivate RepoImpl
+Repo --> UC: Error de flujo
+deactivate Repo
+UC --> VM: Error de flujo
+deactivate UC
+
+VM -> VM: Registrar mensaje de error de conexión
+VM --> UI: Estado de interfaz con error
+UI --> Actor: Notifica error de red y mantiene en caché el último feed cargado
+deactivate VM
+deactivate UI
+
+@enduml

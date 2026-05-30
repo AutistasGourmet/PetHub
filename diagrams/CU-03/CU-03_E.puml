@@ -1,0 +1,91 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-03: Registrar Mascota (Excepciones)
+
+actor "Animalover Publicante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "RegisterPetScreen" as UI
+participant "RegisterPetViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "SavePetUseCase" as UC
+participant "PetRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "PetRepositoryImpl" as RepoImpl
+participant "Firebase" as Remote
+end box
+
+== E1: Información o fotos ausentes ==
+
+Actor -> UI: Sube información incompleta o sin fotografías, y confirma
+activate UI
+
+UI -> VM: savePet()
+activate VM
+
+VM -> UC: invoke(pet)
+activate UC
+
+UC -> UC: Verificar formato de los datos (detecta campos o fotos faltantes)
+UC --> VM: Result.failure(InvalidFields)
+deactivate UC
+
+VM --> UI: Error en campos
+UI --> Actor: Muestra los errores y detiene el proceso de registro (permite corregir datos)
+deactivate VM
+deactivate UI
+
+|||
+
+== E2: Interrupción de conectividad ==
+
+Actor -> UI: Completa formulario válido y confirma
+activate UI
+
+UI -> VM: savePet()
+activate VM
+
+VM -> UC: invoke(pet)
+activate UC
+
+UC -> Repo: savePet(pet)
+activate Repo
+Repo -> RepoImpl: savePet(pet)
+activate RepoImpl
+
+RepoImpl -> Remote: Intenta registrar la mascota en la BD
+activate Remote
+Remote --> RepoImpl: Exception (Error de conexión de red / Sin internet)
+deactivate Remote
+
+RepoImpl --> Repo: Result.failure(Exception)
+deactivate RepoImpl
+Repo --> UC: Result.failure(Exception)
+deactivate Repo
+
+UC --> VM: Result.failure(Exception)
+deactivate UC
+
+VM --> UI: Error de red
+UI --> Actor: Muestra un error de conectividad y mantiene la información local sin sincronizar
+deactivate VM
+deactivate UI
+
+@enduml

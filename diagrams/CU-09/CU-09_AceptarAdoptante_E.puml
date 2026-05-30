@@ -1,0 +1,105 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-09: Aceptar al Adoptante (Excepciones)
+
+actor "Animalover Publicante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "MatchesScreen" as UI
+participant "MatchesViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "RespondToInterestUseCase" as UC
+participant "PetRepository" as PetRepo
+participant "MatchRepository" as MatchRepo
+end box
+
+box "Data Layer" #FEF9E7
+participant "MatchRepositoryImpl" as MatchRepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Conflicto de Asignación (Mascota dada de baja o ya asignada) ==
+
+Actor -> UI: Selecciona y confirma la elección de un adoptante (petId, adopterId)
+activate UI
+
+UI -> VM: onAcceptInterest(petId, userId)
+activate VM
+
+VM -> UC: invoke(petId, userId, accept = true)
+activate UC
+
+UC -> PetRepo: getPetById(petId)
+activate PetRepo
+PetRepo -> Remote: Consulta documento de mascota en BD
+activate Remote
+Remote --> PetRepo: Documento nulo o inexistente
+deactivate Remote
+PetRepo --> UC: null
+deactivate PetRepo
+
+UC --> VM: Result.failure(Exception)
+deactivate UC
+
+VM -> VM: Generar estado de error de disponibilidad
+VM --> UI: Notificación de error en interfaz
+UI --> Actor: Detiene la operación e informa que la mascota ya no está disponible
+deactivate VM
+deactivate UI
+
+|||
+
+== E2: Error de Sincronización de Red ==
+
+Actor -> UI: Selecciona y confirma la elección de un adoptante (petId, adopterId)
+activate UI
+
+UI -> VM: onAcceptInterest(petId, userId)
+activate VM
+
+VM -> UC: invoke(petId, userId, accept = true)
+activate UC
+
+UC -> PetRepo: getPetById(petId)
+activate PetRepo
+PetRepo --> UC: Objeto Mascota
+deactivate PetRepo
+
+UC -> MatchRepo: createMatch(match)
+activate MatchRepo
+MatchRepo -> MatchRepoImpl: createMatch(match)
+activate MatchRepoImpl
+MatchRepoImpl -> Remote: Intenta registrar nuevo match en la BD
+activate Remote
+Remote --> MatchRepoImpl: Exception (Error de conexión / Red offline)
+deactivate Remote
+MatchRepoImpl --> MatchRepo: Result.failure(Exception)
+deactivate MatchRepoImpl
+MatchRepo --> UC: Result.failure(Exception)
+deactivate MatchRepo
+
+UC --> VM: Result.failure(Exception)
+deactivate UC
+
+VM -> VM: Generar estado de error de conectividad
+VM --> UI: Notificación de error de red
+UI --> Actor: Muestra mensaje de error y mantiene estado previo de solicitud
+deactivate VM
+deactivate UI
+
+@enduml

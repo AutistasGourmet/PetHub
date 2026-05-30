@@ -1,0 +1,70 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-06: Expresar Interés en Mascota (Excepciones)
+
+actor "Animalover Adoptante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "AdoptScreen" as UI
+participant "AdoptPetViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "ExpressInterestUseCase" as UC
+participant "PetRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "PetRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Publicación inactiva por concurrencia (Mascota asignada o borrada) ==
+
+Actor -> UI: Expresa interés en adoptar a la mascota
+activate UI
+
+UI -> VM: onLikePet(pet)
+activate VM
+
+VM -> UC: invoke(petId, userId, isInterested = true)
+activate UC
+
+UC -> Repo: getPetById(petId)
+activate Repo
+Repo -> RepoImpl: getPetById(petId)
+activate RepoImpl
+
+RepoImpl -> Remote: Consulta mascota en BD
+activate Remote
+Remote --> RepoImpl: Documento vacío (Mascota eliminada o ya asignada por publicante)
+deactivate Remote
+
+RepoImpl --> Repo: null
+deactivate RepoImpl
+Repo --> UC: null
+deactivate Repo
+
+UC --> VM: Result.failure(Exception)
+deactivate UC
+
+VM -> VM: Detener el registro y remover mascota de la pila local de recomendaciones
+VM --> UI: Error de disponibilidad
+UI --> Actor: Informa que la mascota ya ha encontrado un hogar o no está disponible, y presenta la siguiente mascota
+deactivate VM
+deactivate UI
+
+@enduml

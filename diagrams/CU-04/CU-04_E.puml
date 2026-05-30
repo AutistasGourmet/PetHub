@@ -1,0 +1,142 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-04: Explorar Mascotas en Adopción (Excepciones)
+
+actor "Animalover Adoptante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "AdoptScreen" as UI
+participant "AdoptPetViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetAdoptablePetsUseCase" as UC
+participant "AdopterProfileRepository" as ProfileRepo
+participant "PetRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "AdopterProfileRepositoryImpl" as ProfileRepoImpl
+participant "PetRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Falta de mascotas disponibles en base de datos ==
+
+Actor -> UI: Accede al apartado de adopción
+activate UI
+
+UI -> VM: loadPets()
+activate VM
+
+VM -> UC: invoke()
+activate UC
+
+UC -> ProfileRepo: getProfile(userId)
+activate ProfileRepo
+ProfileRepo --> UC: Objeto Perfil Adoptante
+deactivate ProfileRepo
+
+UC -> Repo: getPets()
+activate Repo
+Repo -> RepoImpl: getPets()
+activate RepoImpl
+RepoImpl -> Remote: Consulta las mascotas en la BD
+activate Remote
+Remote --> RepoImpl: QuerySnapshot vacío (Sin registros)
+deactivate Remote
+RepoImpl --> Repo: Lista vacía
+deactivate RepoImpl
+Repo --> UC: Lista vacía
+deactivate Repo
+
+UC --> VM: Lista vacía
+deactivate UC
+
+VM -> VM: Registrar estado sin elementos
+VM --> UI: Estado de interfaz vacío
+UI --> Actor: Muestra mensaje indicando que no hay mascotas disponibles por mostrar
+deactivate VM
+deactivate UI
+
+|||
+
+== E2: Falta de perfil de adoptante completado (Precondición no cumplida) ==
+
+Actor -> UI: Accede al apartado de adopción
+activate UI
+
+UI -> VM: loadPets()
+activate VM
+
+VM -> UC: invoke()
+activate UC
+
+UC -> ProfileRepo: getProfile(userId)
+activate ProfileRepo
+ProfileRepo -> ProfileRepoImpl: getProfile(userId)
+activate ProfileRepoImpl
+ProfileRepoImpl -> Remote: Consulta perfil de adoptante en BD
+activate Remote
+Remote --> ProfileRepoImpl: Documento vacío (No existe perfil)
+deactivate Remote
+ProfileRepoImpl --> ProfileRepo: null
+deactivate ProfileRepoImpl
+ProfileRepo --> UC: null
+deactivate ProfileRepo
+
+UC --> VM: Result.failure(PerfilInexistente)
+deactivate UC
+
+VM --> UI: Perfil incompleto
+UI --> Actor: Muestra mensaje indicando que necesita completar su perfil (CU-02) para ver mascotas
+deactivate VM
+deactivate UI
+
+|||
+
+== E3: Interrupción de conectividad ==
+
+Actor -> UI: Accede al apartado de adopción o realiza Swipe
+activate UI
+
+UI -> VM: loadPets()
+activate VM
+
+VM -> UC: invoke()
+activate UC
+
+UC -> Repo: getPets()
+activate Repo
+Repo -> RepoImpl: getPets()
+activate RepoImpl
+RepoImpl -> Remote: Intenta consultar mascotas en la BD
+activate Remote
+Remote --> RepoImpl: Exception (Error de conexión / Timeout)
+deactivate Remote
+RepoImpl --> Repo: Result.failure(Exception)
+deactivate RepoImpl
+Repo --> UC: Result.failure(Exception)
+deactivate Repo
+UC --> VM: Result.failure(Exception)
+deactivate UC
+
+VM --> UI: Error de red
+UI --> Actor: Informa sobre el problema de conectividad y detiene el flujo
+deactivate VM
+deactivate UI
+
+@enduml

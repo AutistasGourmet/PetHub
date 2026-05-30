@@ -1,0 +1,39 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-12: Reportar Animal Callejero (Flujo Alterno - Información Extendida)
+
+actor "Animalover" as Actor
+
+box "UI Layer" #F5F5F5
+participant "ReportStreetAnimalScreen" as UI
+participant "ReportStreetAnimalViewModel" as VM
+end box
+
+Actor -> UI: Solicita agregar detalles adicionales del animal (ej. señas, color de pelaje)
+activate UI
+
+UI -> VM: onDescriptionChange(extendedText)
+activate VM
+
+VM -> VM: Actualiza el texto de descripción en el formulario
+VM --> UI: Estado de interfaz con texto extendido
+UI --> Actor: Presenta el formulario de reporte con la descripción enriquecida
+deactivate VM
+deactivate UI
+
+note over Actor, UI: El flujo continúa con la obtención de ubicación y confirmación del reporte.
+
+@enduml

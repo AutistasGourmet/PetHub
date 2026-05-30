@@ -1,0 +1,115 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-05: Consultar Detalle de Mascota (Excepciones)
+
+actor "Animalover Adoptante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "AdoptScreen" as ExploreUI
+participant "PetDetailScreen" as UI
+participant "PetDetailViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetPetDetailUseCase" as UC
+participant "PetRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "PetRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Información no disponible por concurrencia (Asignada o borrada) ==
+
+Actor -> ExploreUI: Selecciona la opción para consultar el detalle de la mascota (petId)
+activate ExploreUI
+
+ExploreUI -> UI: navigate(petId)
+activate UI
+deactivate ExploreUI
+
+UI -> VM: loadPetDetail(petId)
+activate VM
+
+VM -> UC: invoke(petId)
+activate UC
+
+UC -> Repo: getPetById(petId)
+activate Repo
+Repo -> RepoImpl: getPetById(petId)
+activate RepoImpl
+
+RepoImpl -> Remote: Consulta mascota en BD
+activate Remote
+Remote --> RepoImpl: Documento vacío (Mascota eliminada o ya asignada)
+deactivate Remote
+
+RepoImpl --> Repo: null
+deactivate RepoImpl
+Repo --> UC: null
+deactivate Repo
+
+UC --> VM: null
+deactivate UC
+
+VM -> VM: Remover la mascota de las recomendaciones de la lista local
+VM --> UI: Error de disponibilidad
+UI --> Actor: Informa que la información ya no está disponible y regresa al apartado de adopción (CU-04)
+deactivate VM
+deactivate UI
+
+|||
+
+== E2: Interrupción de conectividad ==
+
+Actor -> ExploreUI: Selecciona la opción para consultar el detalle de la mascota (petId)
+activate ExploreUI
+
+ExploreUI -> UI: navigate(petId)
+activate UI
+deactivate ExploreUI
+
+UI -> VM: loadPetDetail(petId)
+activate VM
+
+VM -> UC: invoke(petId)
+activate UC
+
+UC -> Repo: getPetById(petId)
+activate Repo
+Repo -> RepoImpl: getPetById(petId)
+activate RepoImpl
+
+RepoImpl -> Remote: Intenta consultar documento en BD
+activate Remote
+Remote --> RepoImpl: Exception (Error de conexión / Timeout)
+deactivate Remote
+
+RepoImpl --> Repo: Result.failure(Exception)
+deactivate RepoImpl
+Repo --> UC: Result.failure(Exception)
+deactivate Repo
+
+UC --> VM: Result.failure(Exception)
+deactivate UC
+
+VM --> UI: Error de red
+UI --> Actor: Informa sobre el problema de conectividad al consultar el detalle y lo mantiene en el apartado de adopción (CU-04)
+deactivate VM
+deactivate UI
+
+@enduml

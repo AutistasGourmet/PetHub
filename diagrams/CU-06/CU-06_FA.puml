@@ -1,0 +1,66 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-06: Expresar Interés en Mascota (Flujo Alterno - Falta de Interés)
+
+actor "Animalover Adoptante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "AdoptScreen" as UI
+participant "AdoptPetViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "ExpressInterestUseCase" as UC
+participant "PetRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "PetRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> UI: Desliza la tarjeta a la izquierda / Presiona botón de No Me Interesa (Dislike)
+activate UI
+
+UI -> VM: onDislikePet(pet)
+activate VM
+
+VM -> UC: invoke(petId, userId, isInterested = false)
+activate UC
+
+UC -> Repo: registerInterest(petId, userId, isInterested = false)
+activate Repo
+Repo -> RepoImpl: registerInterest(petId, userId, isInterested = false)
+activate RepoImpl
+RepoImpl -> Remote: Registra la falta de interés (descarte) en la BD
+activate Remote
+Remote --> RepoImpl: Confirmación de registro exitoso
+deactivate Remote
+RepoImpl --> Repo: Result.success
+deactivate RepoImpl
+Repo --> UC: Result.success
+deactivate Repo
+
+UC --> VM: Result.success
+deactivate UC
+
+VM -> VM: Remover la mascota calificada de la pila local
+VM --> UI: Estado de interfaz con la siguiente mascota activa
+UI --> Actor: Oculta la ficha actual y presenta la siguiente mascota compatible
+deactivate VM
+deactivate UI
+
+@enduml

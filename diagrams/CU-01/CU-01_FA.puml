@@ -1,0 +1,76 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-01: Iniciar Sesión (Flujo Alterno - Registro de Nuevo Animalover)
+
+actor "Animalover" as Actor
+
+box "UI Layer" #F5F5F5
+participant "LoginScreen" as UI
+participant "RegisterScreen" as RegUI
+participant "RegisterViewModel" as RegVM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "RegisterUseCase" as RegUC
+participant "AuthRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "AuthRepositoryImpl" as RepoImpl
+participant "FirebaseAuth" as Remote
+end box
+
+Actor -> UI: Selecciona la opción de registrarse
+activate UI
+UI --> Actor: Redirige a la pantalla de registro (RegisterScreen)
+deactivate UI
+
+Actor -> RegUI: Proporciona sus datos básicos (nombre, correo electrónico, contraseña)
+activate RegUI
+
+RegUI -> RegVM: register(email, password, name)
+activate RegVM
+
+RegVM -> RegUC: invoke(email, password, name)
+activate RegUC
+
+RegUC -> RegUC: Verificar que la información cumpla con los formatos requeridos
+
+RegUC -> Repo: register(email, password, name)
+activate Repo
+Repo -> RepoImpl: register(email, password, name)
+activate RepoImpl
+
+RepoImpl -> Remote: createUserWithEmailAndPassword(email, password)
+activate Remote
+Remote --> RepoImpl: AuthResult (Cuenta creada)
+deactivate Remote
+
+RepoImpl --> Repo: Result.success(Usuario)
+deactivate RepoImpl
+Repo --> RegUC: Result.success(Usuario)
+deactivate Repo
+
+RegUC --> RegVM: Result.success(Usuario)
+deactivate RegUC
+
+RegVM -> RegVM: Iniciar sesión activa en el sistema
+RegVM --> RegUI: Exito
+RegUI --> Actor: Cuenta creada y navega a la Pantalla Principal (Home)
+deactivate RegVM
+deactivate RegUI
+
+@enduml

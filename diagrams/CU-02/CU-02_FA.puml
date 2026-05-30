@@ -1,0 +1,108 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-02: Completar Perfil de Adoptante (Flujo Alterno - Edición de Perfil)
+
+actor "Animalover Adoptante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "ProfileScreen" as ProfileUI
+participant "ProfileViewModel" as ProfileVM
+participant "CompleteProfileScreen" as UI
+participant "CompleteAdopterProfileViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetAdopterProfileUseCase" as GetUC
+participant "CompleteAdopterProfileUseCase" as UC
+participant "AdopterProfileRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "AdopterProfileRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> ProfileUI: Accede a la sección para gestionar su perfil
+activate ProfileUI
+
+ProfileUI -> ProfileVM: loadData(userId)
+activate ProfileVM
+
+ProfileVM -> GetUC: invoke(userId)
+activate GetUC
+
+GetUC -> Repo: getProfile(userId)
+activate Repo
+Repo -> RepoImpl: getProfile(userId)
+activate RepoImpl
+
+RepoImpl -> Remote: Obtiene perfil de adoptante por ID
+activate Remote
+Remote --> RepoImpl: DocumentSnapshot (con perfil existente)
+deactivate Remote
+
+RepoImpl --> Repo: Objeto AdopterProfile
+deactivate RepoImpl
+Repo --> GetUC: Objeto AdopterProfile
+deactivate Repo
+
+GetUC --> ProfileVM: Objeto AdopterProfile
+deactivate GetUC
+
+ProfileVM --> ProfileUI: Muestra la sección de perfil con la información resumida (tipo casa, patio, experiencia, mascotas, ubicación)
+deactivate ProfileVM
+
+|||
+
+Actor -> ProfileUI: Selecciona la opción para editar su perfil de adoptante
+ProfileUI --> Actor: Muestra formulario precargado (CompleteProfileScreen)
+deactivate ProfileUI
+
+Actor -> UI: Edita su información en el Formulario y confirma los cambios
+activate UI
+
+UI -> VM: saveProfile(adopterProfile)
+activate VM
+
+VM -> UC: invoke(adopterProfile)
+activate UC
+
+VM -> UC: (el flujo continúa con la validación y actualización en base de datos)
+
+UC -> Repo: saveProfile(profile)
+activate Repo
+Repo -> RepoImpl: saveProfile(profile)
+activate RepoImpl
+
+RepoImpl -> Remote: Actualiza el documento en la BD
+activate Remote
+Remote --> RepoImpl: Confirmación de registro exitoso
+deactivate Remote
+
+RepoImpl --> Repo: Result.success
+deactivate RepoImpl
+Repo --> UC: Result.success
+deactivate Repo
+
+UC --> VM: Result.success
+deactivate UC
+
+VM --> UI: Exito
+UI --> Actor: Notifica actualización y regresa a la sección de perfil con los datos editados
+deactivate VM
+deactivate UI
+
+@enduml

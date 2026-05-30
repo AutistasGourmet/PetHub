@@ -1,0 +1,66 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-09: Aceptar al Adoptante (Flujo Alterno - Descarte del Candidato)
+
+actor "Animalover Publicante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "MatchesScreen" as UI
+participant "MatchesViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "RespondToInterestUseCase" as UC
+participant "MatchRepository" as MatchRepo
+end box
+
+box "Data Layer" #FEF9E7
+participant "MatchRepositoryImpl" as MatchRepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> UI: Manifiesta decisión de no aceptar al interesado (petId, adopterId)
+activate UI
+
+UI -> VM: onRejectInterest(petId, userId)
+activate VM
+
+VM -> UC: invoke(petId, userId, accept = false)
+activate UC
+
+UC -> MatchRepo: deleteInterest(petId, userId)
+activate MatchRepo
+MatchRepo -> MatchRepoImpl: deleteInterest(petId, userId)
+activate MatchRepoImpl
+MatchRepoImpl -> Remote: Elimina registro de interés de la BD
+activate Remote
+Remote --> MatchRepoImpl: Confirmación de eliminación
+deactivate Remote
+MatchRepoImpl --> MatchRepo: Result.success
+deactivate MatchRepoImpl
+MatchRepo --> UC: Result.success
+deactivate MatchRepo
+
+UC --> VM: Result.success
+deactivate UC
+
+VM -> VM: Eliminar solicitud del listado de la UI
+VM --> UI: Estado de interfaz actualizado
+UI --> Actor: Regresa a la lista general de interesados (CU-07)
+deactivate VM
+deactivate UI
+
+@enduml

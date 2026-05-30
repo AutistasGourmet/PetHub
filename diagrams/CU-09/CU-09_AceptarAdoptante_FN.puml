@@ -1,0 +1,107 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-09: Aceptar al Adoptante (Flujo Normal)
+
+actor "Animalover Publicante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "MatchesScreen" as UI
+participant "MatchesViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "RespondToInterestUseCase" as UC
+participant "PetRepository" as PetRepo
+participant "AdopterProfileRepository" as ProfileRepo
+participant "AuthRepository" as AuthRepo
+participant "MatchRepository" as MatchRepo
+end box
+
+box "Data Layer" #FEF9E7
+participant "MatchRepositoryImpl" as MatchRepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> UI: Selecciona y confirma la elección de un adoptante (petId, adopterId)
+activate UI
+
+UI -> VM: onAcceptInterest(petId, userId)
+activate VM
+
+VM -> UC: invoke(petId, userId, accept = true)
+activate UC
+
+UC -> PetRepo: getPetById(petId)
+activate PetRepo
+PetRepo -> Remote: Obtiene documento de mascota (petId)
+activate Remote
+Remote --> PetRepo: Datos de Mascota
+deactivate Remote
+PetRepo --> UC: Objeto Mascota
+deactivate PetRepo
+
+UC -> ProfileRepo: getProfile(userId)
+activate ProfileRepo
+ProfileRepo -> Remote: Obtiene perfil de adoptante (userId)
+activate Remote
+Remote --> ProfileRepo: Datos de Perfil
+deactivate Remote
+ProfileRepo --> UC: Objeto Perfil Adoptante
+deactivate ProfileRepo
+
+UC -> AuthRepo: currentUser()
+activate AuthRepo
+AuthRepo --> UC: Objeto Usuario Autenticado
+deactivate AuthRepo
+
+UC -> UC: Vincular publicante y adoptante (crear Match)
+
+UC -> MatchRepo: createMatch(match)
+activate MatchRepo
+MatchRepo -> MatchRepoImpl: createMatch(match)
+activate MatchRepoImpl
+MatchRepoImpl -> Remote: Registra nuevo match en BD
+activate Remote
+Remote --> MatchRepoImpl: Confirmación de registro
+deactivate Remote
+MatchRepoImpl --> MatchRepo: Result.success
+deactivate MatchRepoImpl
+MatchRepo --> UC: Result.success
+deactivate MatchRepo
+
+UC -> MatchRepo: deleteInterest(petId, userId)
+activate MatchRepo
+MatchRepo -> MatchRepoImpl: deleteInterest(petId, userId)
+activate MatchRepoImpl
+MatchRepoImpl -> Remote: Elimina registro de interés de la BD
+activate Remote
+Remote --> MatchRepoImpl: Confirmación de eliminación
+deactivate Remote
+MatchRepoImpl --> MatchRepo: Result.success
+deactivate MatchRepoImpl
+MatchRepo --> UC: Result.success
+deactivate MatchRepo
+
+UC --> VM: Result.success
+deactivate UC
+
+VM -> VM: Actualizar estado de solicitudes y matches confirmados
+VM --> UI: Estado de interfaz actualizado
+UI --> Actor: Oculta la solicitud, muestra la conexión e inicia el chat (CU-10)
+deactivate VM
+deactivate UI
+
+@enduml

@@ -1,0 +1,125 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-15: Consultar Detalle de Reporte (Excepciones)
+
+actor "Animalover" as Actor
+
+box "UI Layer" #F5F5F5
+participant "ReportDetailScreen" as UI
+participant "ReportDetailViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetStreetAnimalReportDetailUseCase" as UC
+participant "StreetAnimalRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "StreetAnimalRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Reporte dado de baja durante la consulta (Inexistente) ==
+
+Actor -> UI: Selecciona un reporte específico de la lista
+activate UI
+
+UI -> VM: loadReport(reportId)
+activate VM
+
+VM -> UC: invoke(reportId)
+activate UC
+
+UC -> Repo: getReportById(reportId)
+activate Repo
+Repo -> RepoImpl: getReportById(reportId)
+activate RepoImpl
+
+RepoImpl -> Remote: Intenta consultar documento en BD
+activate Remote
+Remote --> RepoImpl: Documento nulo (eliminado por pérdida de vigencia)
+deactivate Remote
+
+RepoImpl --> Repo: null
+deactivate RepoImpl
+Repo --> UC: null
+deactivate Repo
+
+UC --> VM: null
+deactivate UC
+
+VM -> VM: Registrar error de carga de reporte
+VM --> UI: Estado de interfaz con error de carga
+UI --> Actor: Notifica que el reporte ya no está disponible y regresa al listado general (CU-14)
+deactivate VM
+deactivate UI
+
+|||
+
+== E2: Error de carga de recursos multimedia (Fallo de red al descargar foto) ==
+
+Actor -> UI: Selecciona un reporte específico de la lista
+activate UI
+
+UI -> VM: loadReport(reportId)
+activate VM
+
+VM -> UC: invoke(reportId)
+activate UC
+
+UC -> Repo: getReportById(reportId)
+activate Repo
+Repo -> RepoImpl: getReportById(reportId)
+activate RepoImpl
+
+RepoImpl -> Remote: Obtiene documento de reporte en la BD
+activate Remote
+Remote --> RepoImpl: DocumentSnapshot (Datos de texto)
+deactivate Remote
+
+RepoImpl --> Repo: StreetAnimalReport
+deactivate RepoImpl
+Repo --> UC: StreetAnimalReport
+deactivate Repo
+
+UC --> VM: StreetAnimalReport
+deactivate UC
+
+VM -> VM: Actualizar reporte en formulario
+VM --> UI: Presenta los detalles de texto en la pantalla
+
+|||
+
+UI -> Repo: getReportPhotoBase64(photoId)
+activate Repo
+Repo -> RepoImpl: getReportPhotoBase64(photoId)
+activate RepoImpl
+
+RepoImpl -> Remote: Intenta descargar la foto de la BD
+activate Remote
+Remote --> RepoImpl: Exception (Error de conexión / Red inestable)
+deactivate Remote
+
+RepoImpl --> Repo: Result.failure(Exception)
+deactivate RepoImpl
+Repo --> UI: Result.failure(Exception)
+deactivate Repo
+
+UI --> Actor: Muestra los textos de descripción y ubicación resueltos, pero informa del error al cargar foto
+deactivate VM
+deactivate UI
+
+@enduml

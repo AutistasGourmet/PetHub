@@ -1,0 +1,85 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-07: Consultar Interesados (Excepciones)
+
+actor "Animalover Publicante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "MatchesScreen" as UI
+participant "MatchesViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetMatchesUseCase" as UC
+participant "AuthRepository" as AuthRepo
+participant "PetRepository" as PetRepo
+end box
+
+box "Data Layer" #FEF9E7
+participant "PetRepositoryImpl" as PetRepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Bandeja Vacía (Sin adoptantes interesados) ==
+
+Actor -> UI: Accede al apartado de sus matches para visualizar a los interesados
+activate UI
+
+UI -> VM: init() / loadMatches()
+activate VM
+
+VM -> UC: invoke()
+activate UC
+
+UC -> AuthRepo: currentUser()
+activate AuthRepo
+AuthRepo --> UC: Objeto Usuario Autenticado
+deactivate AuthRepo
+
+UC -> PetRepo: getPetsByOwner(email)
+activate PetRepo
+PetRepo -> PetRepoImpl: getPetsByOwner(email)
+activate PetRepoImpl
+PetRepoImpl -> Remote: Consulta las mascotas publicadas en la BD
+activate Remote
+Remote --> PetRepoImpl: Lista de Mascotas (propias)
+deactivate Remote
+PetRepoImpl --> PetRepo: Lista de Mascotas
+deactivate PetRepoImpl
+PetRepo --> UC: Lista de Mascotas
+deactivate PetRepo
+
+loop por cada mascota publicada
+    UC -> PetRepo: getInterestsForPet(petId)
+    activate PetRepo
+    PetRepo -> Remote: Consulta registros de interés en la BD
+    activate Remote
+    Remote --> PetRepo: Lista vacía (Sin interesados en CU-06)
+    deactivate Remote
+    PetRepo --> UC: Lista vacía
+    deactivate PetRepo
+end
+
+UC --> VM: Lista vacía
+deactivate UC
+
+VM -> VM: Registrar estado de bandeja vacío
+VM --> UI: Estado de interfaz sin elementos
+UI --> Actor: Informa que aún no existen candidatos para sus publicaciones
+deactivate VM
+deactivate UI
+
+@enduml

@@ -1,0 +1,68 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-10: Conectar con Interesado (Flujo Alterno - Consulta de Historial)
+
+actor "Animalover\n(Publicante o Adoptante)" as Actor
+
+box "UI Layer" #F5F5F5
+participant "ChatScreen" as UI
+participant "ChatViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetChatMessagesUseCase" as UC
+participant "ChatRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "ChatRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> UI: Accede al chat de la conexión (abre ChatScreen)
+activate UI
+
+UI -> VM: init / loadMessages()
+activate VM
+
+VM -> UC: invoke(matchId)
+activate UC
+
+UC -> Repo: getMessages(matchId)
+activate Repo
+
+Repo -> RepoImpl: getMessages(matchId)
+activate RepoImpl
+
+RepoImpl -> Remote: Suscribe observador de mensajes en tiempo real (addSnapshotListener)
+activate Remote
+Remote --> RepoImpl: QuerySnapshot (historial de mensajes)
+deactivate Remote
+
+RepoImpl --> Repo: Flujo de Mensajes (Flow)
+Repo --> UC: Flujo de Mensajes (Flow)
+UC --> VM: Flujo de Mensajes (Flow)
+deactivate UC
+deactivate Repo
+deactivate RepoImpl
+
+VM -> VM: Actualizar listado de mensajes del chat
+VM --> UI: Estado de interfaz actualizado
+UI --> Actor: Muestra el historial de mensajes ordenados cronológicamente sin enviar nuevos datos
+deactivate VM
+deactivate UI
+
+@enduml

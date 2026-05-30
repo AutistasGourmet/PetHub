@@ -1,0 +1,98 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-07: Consultar Interesados en Publicación (Flujo Normal)
+
+actor "Animalover Publicante" as Actor
+
+box "UI Layer" #F5F5F5
+participant "MatchesScreen" as UI
+participant "MatchesViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "GetMatchesUseCase" as UC
+participant "AuthRepository" as AuthRepo
+participant "PetRepository" as PetRepo
+participant "AdopterProfileRepository" as ProfileRepo
+end box
+
+box "Data Layer" #FEF9E7
+participant "PetRepositoryImpl" as PetRepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+Actor -> UI: Accede al apartado de sus matches para visualizar a los interesados en sus publicaciones
+activate UI
+
+UI -> VM: init() / loadMatches()
+activate VM
+
+VM -> UC: invoke()
+activate UC
+
+UC -> AuthRepo: currentUser()
+activate AuthRepo
+AuthRepo --> UC: Objeto Usuario Autenticado
+deactivate AuthRepo
+
+UC -> PetRepo: getPetsByOwner(email)
+activate PetRepo
+PetRepo -> PetRepoImpl: getPetsByOwner(email)
+activate PetRepoImpl
+PetRepoImpl -> Remote: Consulta las mascotas publicadas por el usuario
+activate Remote
+Remote --> PetRepoImpl: Lista de Mascotas (propias)
+deactivate Remote
+PetRepoImpl --> PetRepo: Lista de Mascotas
+deactivate PetRepoImpl
+PetRepo --> UC: Lista de Mascotas
+deactivate PetRepo
+
+loop por cada mascota publicada
+    UC -> PetRepo: getInterestsForPet(petId)
+    activate PetRepo
+    PetRepo -> Remote: Consulta registros de interés para esa mascota
+    activate Remote
+    Remote --> PetRepo: Lista de IDs de interesados
+    deactivate Remote
+    PetRepo --> UC: Lista de IDs de interesados
+    deactivate PetRepo
+end
+
+loop por cada interesado único
+    UC -> ProfileRepo: getProfile(userId)
+    activate ProfileRepo
+    ProfileRepo -> Remote: Consulta perfil de adoptante
+    activate Remote
+    Remote --> ProfileRepo: Perfil del adoptante
+    deactivate Remote
+    ProfileRepo --> UC: Objeto Perfil Adoptante
+    deactivate ProfileRepo
+end
+
+UC -> UC: Calcular y ordenar porcentaje de compatibilidad (cruzando datos de perfil y mascota)
+UC -> UC: Transformar datos a MatchItemUiState
+
+UC --> VM: Lista de candidatos (ordenada por compatibilidad)
+deactivate UC
+
+VM -> VM: Actualizar listado de interesados en UI
+VM --> UI: Estado de interfaz cargado con interesados
+UI --> Actor: Presenta la lista de candidatos (nombre, zona, tipo residencia, experiencia) y la mascota de interés
+deactivate VM
+deactivate UI
+
+@enduml

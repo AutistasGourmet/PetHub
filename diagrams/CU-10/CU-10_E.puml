@@ -1,0 +1,111 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-10: Conectar con Interesado (Excepciones)
+
+actor "Animalover Emisor\n(Publicante/Adoptante)" as Actor
+
+box "UI Layer" #F5F5F5
+participant "ChatScreen" as UI
+participant "ChatViewModel" as VM
+end box
+
+box "Domain Layer" #EAF2F8
+participant "SendMessageUseCase" as UC
+participant "ChatRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "ChatRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Interrupción de la Comunicación por Pérdida de Red ==
+
+Actor -> UI: Ingresa mensaje de texto y presiona Enviar
+activate UI
+
+UI -> VM: onSendMessage(text)
+activate VM
+
+VM -> UC: invoke(matchId, text)
+activate UC
+
+UC -> Repo: sendMessage(matchId, message)
+activate Repo
+
+Repo -> RepoImpl: sendMessage(matchId, message)
+activate RepoImpl
+
+RepoImpl -> Remote: Intenta registrar mensaje en BD
+activate Remote
+Remote --> RepoImpl: Exception (Error de conexión / Red caída)
+deactivate Remote
+
+RepoImpl --> Repo: Result.failure(Exception)
+deactivate RepoImpl
+
+Repo --> UC: Result.failure(Exception)
+deactivate Repo
+
+UC --> VM: Result.failure(Exception)
+deactivate UC
+
+VM -> VM: Registrar mensaje en estado pendiente / fallido
+VM --> UI: Estado de interfaz con error de sincronización
+UI --> Actor: Muestra indicador de mensaje no enviado y sugiere reintentar
+deactivate VM
+deactivate UI
+
+|||
+
+== E2: Revocación de Vínculo o Baja de Animalover ==
+
+Actor -> UI: Ingresa mensaje de texto y presiona Enviar
+activate UI
+
+UI -> VM: onSendMessage(text)
+activate VM
+
+VM -> UC: invoke(matchId, text)
+activate UC
+
+UC -> Repo: sendMessage(matchId, message)
+activate Repo
+
+Repo -> RepoImpl: sendMessage(matchId, message)
+activate RepoImpl
+
+RepoImpl -> Remote: Intenta registrar mensaje en documento de match inexistente
+activate Remote
+Remote --> RepoImpl: Permission Denied (Vínculo revocado o cuenta eliminada)
+deactivate Remote
+
+RepoImpl --> Repo: Result.failure(Exception)
+deactivate RepoImpl
+
+Repo --> UC: Result.failure(Exception)
+deactivate Repo
+
+UC --> VM: Result.failure(Exception)
+deactivate UC
+
+VM -> VM: Cambiar estado de conexión a inactivo
+VM --> UI: Deshabilita campo de entrada y muestra alerta
+UI --> Actor: Notifica la finalización de la vía de comunicación y restringe el acceso
+deactivate VM
+deactivate UI
+
+@enduml

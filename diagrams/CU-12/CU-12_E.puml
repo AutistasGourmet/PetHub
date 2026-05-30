@@ -1,0 +1,115 @@
+@startuml
+skinparam style strictuml
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 12
+skinparam sequence {
+    ArrowColor #333333
+    LifeLineBorderColor #333333
+    LifeLineBackgroundColor #F0F0F0
+    ParticipantBorderColor #333333
+    ParticipantBackgroundColor #E2E2E0
+    ParticipantFontColor #000000
+    BoxBorderColor #999999
+    BoxBackgroundColor #FAFAFA
+}
+
+title CU-12: Reportar Animal Callejero (Excepciones)
+
+actor "Animalover" as Actor
+
+box "UI Layer" #F5F5F5
+participant "ReportStreetAnimalScreen" as UI
+participant "LocationCard" as LocCard
+participant "ReportStreetAnimalViewModel" as VM
+end box
+
+box "Device Services" #EAFAF1
+participant "FusedLocationProviderClient" as FusedLocation
+end box
+
+box "Domain Layer" #EAF2F8
+participant "SaveStreetAnimalReportUseCase" as UC
+participant "StreetAnimalRepository" as Repo
+end box
+
+box "Data Layer" #FEF9E7
+participant "StreetAnimalRepositoryImpl" as RepoImpl
+participant "FirebaseFirestore" as Remote
+end box
+
+== E1: Imposibilidad de obtener ubicación (Permisos revocados o GPS apagado) ==
+
+Actor -> UI: Solicita obtener ubicación mediante GPS
+activate UI
+UI -> LocCard: click en obtener ubicación
+activate LocCard
+
+LocCard -> FusedLocation: lastLocation()
+activate FusedLocation
+FusedLocation --> LocCard: null / Error (GPS desactivado o denegado)
+deactivate FusedLocation
+
+LocCard -> VM: (no envía dirección resuelta)
+deactivate LocCard
+
+Actor -> UI: Intenta confirmar el reporte (Presiona Publicar)
+UI -> VM: saveReport()
+activate VM
+
+VM -> UC: invoke(report)
+activate UC
+
+UC -> UC: Validar dirección física (está vacía)
+UC --> VM: Result.failure(SaveReportError.EmptyAddress)
+deactivate UC
+
+VM -> VM: Registrar mensaje de error de dirección
+VM --> UI: Estado de interfaz con bordes en rojo
+UI --> Actor: Detiene la operación y solicita ingresar dirección física o habilitar GPS
+deactivate VM
+deactivate UI
+
+|||
+
+== E2: Ausencia de evidencia visual (Sin fotografías) ==
+
+Actor -> UI: Completa descripción y presiona "Publicar" sin adjuntar foto
+activate UI
+UI -> VM: saveReport()
+activate VM
+
+VM -> VM: Evalúa fotos (están vacías)
+VM --> UI: Notificación de error de foto
+UI --> Actor: Detiene la operación e informa que subir una foto es un requisito obligatorio
+deactivate VM
+deactivate UI
+
+|||
+
+== E3: Error de sincronización (Fallo de red en subida) ==
+
+Actor -> UI: Presiona "Publicar" (formulario válido)
+activate UI
+UI -> VM: saveReport()
+activate VM
+
+VM -> Repo: saveReportPhoto(uid, base64)
+activate Repo
+Repo -> RepoImpl: saveReportPhoto(...)
+activate RepoImpl
+RepoImpl -> Remote: Intenta registrar foto en BD
+activate Remote
+Remote --> RepoImpl: Exception (Error de conexión de red)
+deactivate Remote
+RepoImpl --> Repo: Result.failure(Exception)
+deactivate RepoImpl
+Repo --> VM: Result.failure(Exception)
+deactivate Repo
+
+VM -> VM: Detener proceso de publicación
+VM --> UI: Notificación de error de sincronización
+UI --> Actor: Informa del fallo de conectividad a internet y sugiere reintentar
+deactivate VM
+deactivate UI
+
+@enduml
